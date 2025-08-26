@@ -1,17 +1,15 @@
-// Arquivo: /api/calcular.js
+// /api/calcular.js - VERSÃO 2.0 (Calcula em Lote)
 
-// A função principal que a Vercel executará
 export default function handler(request, response) {
-  // A API espera receber um corpo (body) com os parâmetros já extraídos pela IA
-  const { largura_cm, altura_cm, quantidade } = request.body;
+  // Agora esperamos receber "quantidades" como uma lista (array)
+  const { largura_cm, altura_cm, quantidades } = request.body;
 
-  // Validação para garantir que os dados chegaram
-  if (largura_cm === undefined || altura_cm === undefined || quantidade === undefined) {
-    // Se algo faltar, retorna um erro claro
-    return response.status(400).json({ erro: "Parâmetros faltando. A API precisa de largura_cm, altura_cm e quantidade." });
+  // Validação
+  if (!largura_cm || !altura_cm || !quantidades || !Array.isArray(quantidades) || quantidades.length === 0) {
+    return response.status(400).json({ erro: "Parâmetros faltando ou inválidos. A API precisa de largura_cm, altura_cm e um array de quantidades." });
   }
 
-  // ===== AQUI ENTRA TODA A SUA LÓGICA DE CÁLCULO (EXATAMENTE COMO ANTES) =====
+  // ===== LÓGICA DE CÁLCULO (permanece a mesma) =====
   const PROMOCOES = { "2x2": [1400], "3x3": [1000], "4x4": [500], "5x5": [300], "6x6": [250], "7x7": [180], "9x9": [120], "10x10": [80], "15x15": [40], "20x20": [20] };
   const VALOR_PROMOCAO = 74.90;
 
@@ -38,11 +36,11 @@ export default function handler(request, response) {
     const valor_final = Math.max(area_m2 * CUSTO_M2, VALOR_MINIMO);
     return { quantidade: qtd, valor: valor_final.toFixed(2), promocao: false };
   }
-  // =================================================================================
 
-  // Executa o cálculo com os números recebidos
-  const resultado = calcularPreco(Number(largura_cm), Number(altura_cm), Number(quantidade));
+  // ===== NOVA LÓGICA DE PROCESSAMENTO EM LOTE =====
+  // Usamos .map() para rodar a função calcularPreco para cada item da lista de quantidades
+  const resultados = quantidades.map(qtd => calcularPreco(Number(largura_cm), Number(altura_cm), Number(qtd)));
 
-  // Retorna o resultado da API em formato JSON, que o n8n vai receber
-  return response.status(200).json(resultado);
+  // Retorna a lista de resultados
+  return response.status(200).json(resultados);
 }
